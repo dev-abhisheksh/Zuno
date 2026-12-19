@@ -1,0 +1,24 @@
+# Dependencies & Builds
+node_modules/
+dist/
+build/
+.next/
+out/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Audio / FFmpeg Temp Files
+temp/
+uploads/
+*.mp3
+*.wav
+*.m4a
+*.ogg
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

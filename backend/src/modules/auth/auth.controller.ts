@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import asyncHandler from "../../utils/asyncHandler.js";
 import ApiError from "../../utils/ApiError.js";
 import { User } from "../../models/user.model.js";
+import { registerSchema } from "./auth.schema.js";
 
 const generateAccessToken = (userId: string): string => {
     return jwt.sign(
@@ -21,9 +22,12 @@ const cookieOptions = {
 }
 
 const registerUser = asyncHandler(async (req: Request, res: Response) => {
-    const { name, email, password } = req.body;
+    const parsed = registerSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, parsed.error.issues[0]?.message || "Invalid input")
+    }
 
-    if (!name || !email || !password) throw new ApiError(400, "All fields are reqiured");
+    const { name, email, password } = parsed.data;
 
     // check if the user already exists or not
     const existingUser = await User.findOne({ email })

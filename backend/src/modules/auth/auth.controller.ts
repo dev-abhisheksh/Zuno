@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import asyncHandler from "../../utils/asyncHandler.js";
 import ApiError from "../../utils/ApiError.js";
 import { User } from "../../models/user.model.js";
-import { registerSchema } from "./auth.schema.js";
+import { loginSchema, registerSchema } from "./auth.schema.js";
 
 const generateAccessToken = (userId: string): string => {
     return jwt.sign(
@@ -53,6 +53,32 @@ const registerUser = asyncHandler(async (req: Request, res: Response) => {
     });
 })
 
+const loginUser = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const parsed = loginSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, parsed.error.issues[0]?.message || "Invalid data")
+    }
+
+    const { email, password } = parsed.data;
+
+    const existingUser = await User.findOne({ email })
+    if (!existingUser || !existingUser.password) throw new ApiError(404, "user not found, Please register")
+
+    const isPasswordValid = await bcrypt.compare(password, existingUser.password)
+    if (!isPasswordValid) throw new ApiError(400, "Invalid email or password");
+
+    const accessToken = generateAccessToken(existingUser._id.toString());
+
+    res.status(200).cookie("accessToken", accessToken, cookieOptions).json({
+        success: true,
+        message: "Logged in successfully",
+        user: { id: existingUser._id, name: existingUser.name, email: existingUser.email },
+    });
+
+
+})
+
 export {
-    registerUser
+    registerUser,
+    loginUser
 }

@@ -4,7 +4,7 @@ import asyncHandler from "../../utils/asyncHandler.js";
 import ApiError from "../../utils/ApiError.js";
 import { processAndUploadMusic } from "../../services/music.service.js";
 import { Song } from "../../models/song.model.js";
-import { success } from "zod";
+import mongoose from "mongoose";
 
 const uploadMusicManual = asyncHandler(async (req: Request, res: Response): Promise<void> => {
     if (!req.file) throw new ApiError(400, "Music file is required");
@@ -46,8 +46,24 @@ const getAllMusic = asyncHandler(async (req: Request, res: Response): Promise<vo
     })
 })
 
+const getSongById = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const { songId } = req.params;
+
+    if (typeof songId !== "string" || !mongoose.Types.ObjectId.isValid(songId)) {
+        throw new ApiError(400, "Invalid song ID");
+    }
+
+    const song = await Song.findById(songId);
+    if (!song) throw new ApiError(404, "Song not found");
+
+    res.status(200).json({
+        success: true,
+        song
+    })
+})
 
 export {
     uploadMusicManual,
-    getAllMusic
+    getAllMusic,
+    getSongById
 }

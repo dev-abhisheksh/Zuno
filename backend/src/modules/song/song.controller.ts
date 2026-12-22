@@ -4,6 +4,7 @@ import asyncHandler from "../../utils/asyncHandler.js";
 import ApiError from "../../utils/ApiError.js";
 import { processAndUploadMusic } from "../../services/music.service.js";
 import { Song } from "../../models/song.model.js";
+import { success } from "zod";
 
 const uploadMusicManual = asyncHandler(async (req: Request, res: Response): Promise<void> => {
     if (!req.file) throw new ApiError(400, "Music file is required");
@@ -19,7 +20,34 @@ const uploadMusicManual = asyncHandler(async (req: Request, res: Response): Prom
     res.status(201).json({ success: true, message: "Music uploaded successfully", song });
 });
 
+const getAllMusic = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const { q, genre } = req.params;
+    const filter: Record<string, unknown> = {};
+
+    if (q && typeof q === "string") {
+        filter.$or = [
+            { title: { $regex: q, $options: "i" } },
+            { artist: { $regex: q, $options: "i" } },
+            { genre: { $regex: q, $options: "i" } }
+        ]
+    }
+
+    if (genre && typeof genre === "string") {
+        filter.genre = genre.toLocaleLowerCase()
+    }
+
+    const songs = await Song.find(filter)
+        .sort({ createdAt: -1 })
+
+    res.status(200).json({
+        success: true,
+        count: songs.length,
+        songs
+    })
+})
+
 
 export {
-    uploadMusicManual
+    uploadMusicManual,
+    getAllMusic
 }

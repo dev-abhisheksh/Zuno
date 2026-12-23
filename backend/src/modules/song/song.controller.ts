@@ -5,6 +5,7 @@ import ApiError from "../../utils/ApiError.js";
 import { processAndUploadMusic } from "../../services/music.service.js";
 import { Song } from "../../models/song.model.js";
 import mongoose from "mongoose";
+import { deleteFromImageKit } from "../../services/imagekit.service.js";
 
 const uploadMusicManual = asyncHandler(async (req: Request, res: Response): Promise<void> => {
     if (!req.file) throw new ApiError(400, "Music file is required");
@@ -62,8 +63,31 @@ const getSongById = asyncHandler(async (req: Request, res: Response): Promise<vo
     })
 })
 
+const deleteSong = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const { songId } = req.params;
+    if (typeof songId !== "string" || !mongoose.Types.ObjectId.isValid(songId)) {
+        throw new ApiError(400, "Invalid songId")
+    }
+
+    const song = await Song.findOne({ _id: songId })
+    if (!song) throw new ApiError(404, "Song not found")
+
+    if (song.addedBy.toString() !== req.userId) {
+        throw new ApiError(403, "You are not authorized to delete this song");
+    }
+
+    await deleteFromImageKit(song.imageKitFileId);
+    await song.deleteOne();
+
+    res.status(200).json({
+        success: true,
+        message: "Song deleted successfully"
+    })
+})
+
 export {
     uploadMusicManual,
     getAllMusic,
-    getSongById
+    getSongById,
+    deleteSong
 }

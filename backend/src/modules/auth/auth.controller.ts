@@ -74,11 +74,20 @@ const loginUser = asyncHandler(async (req: Request, res: Response): Promise<void
         message: "Logged in successfully",
         user: { id: existingUser._id, name: existingUser.name, email: existingUser.email },
     });
-
-
 })
+
+const getMe = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const user = await User.findById(req.userId).select("-password -__v -updatedAt");
+    if (!user) throw new ApiError(404, "User not found");
+
+    res.status(200).json({
+        success: true,
+        user,
+    });
+});
 
 export {
     registerUser,
-    loginUser
+    loginUser,
+    getMe
 }

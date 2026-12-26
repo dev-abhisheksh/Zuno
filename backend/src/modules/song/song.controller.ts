@@ -6,6 +6,7 @@ import { processAndUploadMusic } from "../../services/music.service.js";
 import { Song } from "../../models/song.model.js";
 import mongoose from "mongoose";
 import { deleteFromImageKit } from "../../services/imagekit.service.js";
+import { songImportQueue } from "../../queues/song.queue.js";
 
 const uploadMusicManual = asyncHandler(async (req: Request, res: Response): Promise<void> => {
     if (!req.file) throw new ApiError(400, "Music file is required");
@@ -20,6 +21,45 @@ const uploadMusicManual = asyncHandler(async (req: Request, res: Response): Prom
     const song = await Song.create({ ...musicData, addedBy: req.userId });
     res.status(201).json({ success: true, message: "Music uploaded successfully", song });
 });
+
+const uploadSongFromUrl = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const { sourceUrl } = req.body;
+    if (!sourceUrl) throw new ApiError(400, "Valid sourceUrl is required");
+
+    const existingSong = await Song.findOne({ sourceUrl: sourceUrl.trim() });
+    if (existingSong) {
+        res.status(200).json({
+            message: "Song already exists",
+            song: existingSong
+        })
+        return
+    }
+
+    const job = await songImportQueue.add("import-track", {
+        sourceUrl: sourceUrl.trim(),
+        userId: req.userId!
+    })
+
+    res.status(202).json({
+        success: true,
+        message: "Import queued",
+        jobId: job.id,
+    });
+})
+
+const getImportStatus = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const job = await songImportQueue.getJob(req.params.jobId as string);
+    if (!job) throw new ApiError(404, "Import job not found");
+
+    const state = await job.getState()
+    res.status(200).json({
+        success: true,
+        jobId: job.id,
+        state,
+        result: job.returnvalue,
+        failedReason: job.failedReason
+    })
+})
 
 const getAllMusic = asyncHandler(async (req: Request, res: Response): Promise<void> => {
     const { q, genre } = req.params;
@@ -89,5 +129,7 @@ export {
     uploadMusicManual,
     getAllMusic,
     getSongById,
-    deleteSong
+    deleteSong,
+    uploadSongFromUrl,
+    getImportStatus
 }

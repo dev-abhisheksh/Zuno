@@ -6,14 +6,16 @@ import { deleteSong, getAllMusic, getImportStatus, getSongById, uploadMusicManua
 
 const router = express.Router();
 
+// Fixed route order in song.route.ts
 router.get("/", getAllMusic);
+router.get("/import/:jobId", verifyToken, getImportStatus); // Must be above /:songId!
 router.get("/:songId", getSongById);
 
-//Protected Routes
+// Protected Routes
 router.post("/manual", verifyToken, uploadAudio.single("music"), uploadMusicManual);
-router.delete("/:songId", verifyToken, deleteSong);
 router.post("/import", verifyToken, uploadSongFromUrl);
-router.get("/import/:jobId", verifyToken, getImportStatus);
+router.delete("/:songId", verifyToken, deleteSong);
+
 
 
 export default router;
